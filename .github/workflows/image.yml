@@ -1,0 +1,30 @@
+name: Test and build image
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  image:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+          cache: pip
+      - run: pip install -r requirements.txt httpx
+      - run: python -m unittest discover -s tests
+      - run: echo "${{ github.token }}" | docker login ghcr.io -u ${{ github.actor }} --password-stdin
+      - run: docker build -t ghcr.io/cognix-0/sathimalla:latest -t ghcr.io/cognix-0/sathimalla:${{ github.sha }} .
+      - name: The image must start and make a plan before it is published
+        run: |
+          docker run -d --name app -p 8000:8000 ghcr.io/cognix-0/sathimalla:latest
+          curl --fail --silent --show-error --retry 20 --retry-delay 2 --retry-all-errors http://127.0.0.1:8000/ | grep -q SathiMalla || (docker logs app; exit 1)
+          curl --fail --silent --show-error http://127.0.0.1:8000/api/plans -H 'Content-Type: application/json' -H 'X-Owner-Token: image-check-token' \
+            -d '{"people":4,"days":4,"budget":6000}' | grep -q '"shops"' || (docker logs app; exit 1)
+      - run: docker push --all-tags ghcr.io/cognix-0/sathimalla

@@ -1,0 +1,9 @@
+.git
+.github
+.env
+.venv
+*.db
+**/__pycache__
+**/node_modules
+web/dist
+tests

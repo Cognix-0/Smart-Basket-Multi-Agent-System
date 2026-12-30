@@ -12,7 +12,10 @@ FAMILY = {"family_size": 4, "days": 2, "budget": 1000, "avoid_foods": ["Egg"]}
 
 def plan(*meals, cost=900, not_sold=()):
     return {"shopping_result": {
-        "meal_plan": [{"day": day, "recipe": name, "ingredients": [{"product_name": food}]} for day, name, food in meals],
+        "meal_plan": [
+            {"day": day, "recipe": name, "ingredients": [{"product_name": food}], "dishes": [{"name": name, "kind": kind}]}
+            for day, name, food, kind in ((*meal, "Dinner")[:4] for meal in meals)
+        ],
         "total_estimated_cost": cost,
         "unavailable_items": list(not_sold),
     }}
@@ -25,8 +28,11 @@ class MarkingTests(unittest.TestCase):
         self.assertEqual(broken_promises(FAMILY, plan(good[0])), ["wrong number of dinners"])
         self.assertEqual(broken_promises(FAMILY, plan(good[0], (2, "Egg curry", "Egg"))), ["uses a refused food"])
         self.assertEqual(broken_promises(FAMILY, plan(good[0], (2, "Dhal curry", "Dhal"))), ["repeats a dinner"])
-        self.assertEqual(broken_promises(FAMILY, plan(*good, cost=1100)), ["Rs. 100 over budget"])
+        self.assertEqual(broken_promises(FAMILY, plan(*good, cost=1100)), [])  # up to Rs. 100 is close enough
+        self.assertEqual(broken_promises(FAMILY, plan(*good, cost=1101)), ["Rs. 101 over budget"])
         self.assertEqual(broken_promises(FAMILY, plan(*good, not_sold=["Tofu"])), ["not sold: ['Tofu']"])
+        self.assertEqual(broken_promises(FAMILY, plan(good[0], (2, "Rice and Dhal", "Rice", "Gravy"))), ["Rice and Dhal needs a gravy and a dry curry"])
+        self.assertEqual(broken_promises(FAMILY, plan((1, "Fried Rice", "Rice"), (2, "Kiribath", "Rice"))), ["rice on 2 of 2 days"])
 
     def test_numbers_the_screen_cannot_accept_must_be_asked_for(self):
         self.assertEqual(right_answers({"people": 4, "days": 14, "avoid": ["Egg"]}),

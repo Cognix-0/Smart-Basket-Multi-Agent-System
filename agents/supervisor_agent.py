@@ -125,7 +125,7 @@ def _avoid_foods(request: str, understanding, catalog: list[str]) -> list[str]:
     if "vegetarian" in diet or "vegan" in diet:
         named |= {food.casefold() for food in {"Chicken", *FISH}}
     if "vegan" in diet:
-        named.add("egg")
+        named |= {"egg", "cheese"}
     refused = with_all_fish(food for food in catalog if food.casefold() in named)
     return [food for food in catalog if food in refused]
 

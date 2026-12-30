@@ -175,51 +175,6 @@ def seed_database():
 
     db.commit()
 
-    # Recipe 1
-    chicken_recipe = Recipe(
-        name="Chicken Rice and Curry",
-        meal_type="Dinner",
-        serving_count=4,
-        difficulty="Medium",
-        cooking_time_minutes=60,
-        description="A Sri Lankan dinner with rice, chicken curry, dhal curry, and coconut sambol."
-    )
-    db.add(chicken_recipe)
-    db.commit()
-
-    chicken_items = [
-        ("Rice", 0.8),
-        ("Chicken", 0.8),
-        ("Dhal", 0.4),
-        ("Coconut", 1),
-        ("Onion", 0.25),
-        ("Tomato", 0.25),
-        ("Green Chili", 0.05),
-        ("Curry Powder", 1),
-    ]
-
-    for product_name, quantity in chicken_items:
-        db.add(
-            RecipeItem(
-                recipe_id=chicken_recipe.id,
-                product_id=product_map[product_name].id,
-                quantity=quantity,
-                unit=product_map[product_name].unit
-            )
-        )
-
-    chicken_steps = [
-        "Wash and cook the rice.",
-        "Prepare dhal curry using dhal, onion, green chili, and spices.",
-        "Cook chicken curry with onion, tomato, curry powder, and spices.",
-        "Prepare coconut sambol using coconut, onion, chili, and salt.",
-        "Serve rice with chicken curry, dhal curry, and coconut sambol."
-    ]
-
-    for i, step in enumerate(chicken_steps, start=1):
-        db.add(RecipeStep(recipe_id=chicken_recipe.id, step_number=i, instruction=step))
-
-    # Recipe 2
     egg_recipe = Recipe(
         name="Egg Fried Rice",
         meal_type="Dinner",
@@ -261,49 +216,6 @@ def seed_database():
     for i, step in enumerate(egg_steps, start=1):
         db.add(RecipeStep(recipe_id=egg_recipe.id, step_number=i, instruction=step))
 
-    # Recipe 3
-    soya_recipe = Recipe(
-        name="Soya Meat Rice Meal",
-        meal_type="Dinner",
-        serving_count=4,
-        difficulty="Easy",
-        cooking_time_minutes=45,
-        description="A low-cost vegetarian-style Sri Lankan rice meal using soya meat."
-    )
-    db.add(soya_recipe)
-    db.commit()
-
-    soya_items = [
-        ("Rice", 0.8),
-        ("Soya Meat", 2),
-        ("Dhal", 0.3),
-        ("Coconut", 1),
-        ("Onion", 0.25),
-        ("Tomato", 0.2),
-        ("Curry Powder", 1),
-    ]
-
-    for product_name, quantity in soya_items:
-        db.add(
-            RecipeItem(
-                recipe_id=soya_recipe.id,
-                product_id=product_map[product_name].id,
-                quantity=quantity,
-                unit=product_map[product_name].unit
-            )
-        )
-
-    soya_steps = [
-        "Cook the rice.",
-        "Soak soya meat in hot water and drain.",
-        "Prepare soya meat curry with onion, tomato, and curry powder.",
-        "Prepare dhal curry.",
-        "Serve rice with soya meat curry and dhal curry."
-    ]
-
-    for i, step in enumerate(soya_steps, start=1):
-        db.add(RecipeStep(recipe_id=soya_recipe.id, step_number=i, instruction=step))
-
     db.commit()
 
     # The feeds add the Galle pola, which the list above does not have.
@@ -315,7 +227,7 @@ def seed_database():
     for entry in json.loads((Path(__file__).parent / "data" / "recipes.json").read_text(encoding="utf-8")):
         db.add(Recipe(
             name=entry["name"],
-            meal_type="Dinner",
+            meal_type=entry["kind"],
             serving_count=4,
             difficulty=entry["difficulty"],
             cooking_time_minutes=entry["minutes"],

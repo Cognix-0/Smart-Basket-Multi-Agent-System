@@ -54,7 +54,8 @@ export function SayBox({ id, label, showLabel, placeholder, disabled, onSay }: {
 
 const FOOD_COLOURS: Record<string, string> = {
   Chicken: '#B5531C', 'Soya Meat': '#8E5A2B', Egg: '#F6B73C', Dhal: '#F2B632', Potato: '#E3B95B',
-  Tomato: '#E5432F', Carrot: '#F07F2E', Beans: '#3E9C5B', Coconut: '#E9E2D2', 'Green Chili': '#2E7D46',
+  Tomato: '#E5432F', Carrot: '#F07F2E', Beans: '#3E9C5B', Fish: '#8FA9B8', 'Canned Fish': '#8FA9B8', 'Dried Fish': '#B08D57', 'Dried Sprats': '#B9B2A3', Okra: '#5B9A4A',
+  Pumpkin: '#EF8A2B', Brinjal: '#6B3F73', Cabbage: '#B9D48B', Leeks: '#7FB069', Papadam: '#F1D28A', Cheese: '#F8D66D', Coconut: '#E9E2D2', 'Green Chili': '#2E7D46',
 }
 const RIMS = ['#F3E3D0', '#DDEBE2', '#F6DFC4', '#E3E6EE']
 const SPOTS = [[21, 23, 8], [35, 32, 7], [34, 20, 5], [21, 36, 5], [29, 28, 4]]
@@ -78,7 +79,7 @@ export function Meals({ app }: { app: Planner }) {
       {app.plan!.meals.map((meal) => (
         <li key={meal.day}>
           <Bowl meal={meal} />
-          <div><span>{meal.day_name}</span><strong>{meal.name}</strong></div>
+          <div><span>{meal.day_name}</span><strong>{meal.name}</strong>{meal.name.startsWith('Rice and ') && <small>{meal.description}</small>}</div>
           <button type="button" className="swap" aria-label={`Swap ${meal.day_name}`} disabled={!!app.busy} onClick={() => app.change({ day: meal.day }, `Swap ${meal.day_name}`)}>
             <Icon d={SWAP} size={20} /><span>Swap</span>
           </button>
@@ -93,8 +94,8 @@ export function Budget({ app }: { app: Planner }) {
   const left = answers.budget - total
   return (
     <div className="budget">
-      <p><strong>{rupees(total)}</strong> of {rupees(answers.budget)}. <span>{left < 0 ? `${rupees(-left)} over your budget.` : `You have ${rupees(left)} left.`}</span></p>
-      <div className="bar" aria-hidden="true"><i className={left < 0 ? 'over' : ''} style={{ width: `${Math.min(100, (total / answers.budget) * 100)}%` }} /></div>
+      <p><strong>{rupees(total)}</strong> of {rupees(answers.budget)}. <span>{left < -100 ? `${rupees(-left)} over your budget.` : left < 0 ? `Only ${rupees(-left)} over.` : `You have ${rupees(left)} left.`}</span></p>
+      <div className="bar" aria-hidden="true"><i className={left < -100 ? 'over' : ''} style={{ width: `${Math.min(100, (total / answers.budget) * 100)}%` }} /></div>
     </div>
   )
 }

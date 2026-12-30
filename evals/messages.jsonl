@@ -11,7 +11,7 @@
 {"message": "meal plan for 3 people 3days 3 meals per day under 10000 rupees", "people": 3, "days": 3, "budget": 10000}
 {"message": "give budget for 5 people under 4000", "people": 5, "budget": 4000}
 {"message": "Plan dinners for four for a week under LKR 12000", "people": 4, "days": 7, "budget": 12000}
-{"message": "Vegetarian meals for 3 people for 2 days", "people": 3, "days": 2, "avoid": ["Canned Fish", "Chicken", "Dried Sprats", "Fish"]}
+{"message": "Vegetarian meals for 3 people for 2 days", "people": 3, "days": 2, "avoid": ["Canned Fish", "Chicken", "Dried Fish", "Dried Sprats", "Fish"]}
 {"message": "Plan 6 dinners for 8 people under LKR 5000 in Galle in cheapest mode", "people": 8, "days": 6, "budget": 5000}
 {"message": "recipy for beef soup"}
 {"message": "What can you do and how do your agents work?"}

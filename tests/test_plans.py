@@ -1,8 +1,10 @@
 import json
 import os
+import tempfile
 import unittest
 from unittest.mock import patch
 
+os.environ["DATABASE_URL"] = f"sqlite:///{tempfile.mkdtemp()}/test.db"  # never the live database or your own
 os.environ["GEMINI_API_KEY"] = ""  # these tests must never spend real AI calls
 
 from fastapi.testclient import TestClient
@@ -11,7 +13,9 @@ import security
 from agents import meal_planner_agent, plan_editor_agent, supervisor_agent
 from agents.critic_agent import review_basket
 from agents.tools import refused_foods
+from database import SessionLocal
 from main import app
+from models import Recipe
 from seed_data import seed_database
 
 client = TestClient(app)
@@ -148,6 +152,25 @@ class PlanTests(unittest.TestCase):
         self.assertEqual(refused_foods("don't forget the eggs", names), [])
         self.assertEqual(refused_foods("don't forget the eggs, but no chicken", names), ["Chicken"])
         self.assertEqual(refused_foods("don't forget her egg allergy", names), ["Egg"])
+
+    def test_no_fish_and_vegetarian_cover_every_kind_of_fish(self):
+        with SessionLocal() as db:
+            for message in ("vegetarian dinner for 4 people, 2 days, 5000", "4 people, 2 days, 5000, no fish"):
+                refused = supervisor_agent.run_supervisor({"db": db, "user_request": message, "ask_missing": True})["avoid_foods"]
+                self.assertLessEqual({"Fish", "Canned Fish", "Dried Sprats"}, set(refused), message)
+            recipes = db.query(Recipe).all()
+            found = meal_planner_agent._find_recipes(recipes, {"user_request": "fish", "avoid_foods": ["Fish"]}, {}, 99)
+            self.assertFalse([r.name for r in found if {i.product.name for i in r.items} & {"Fish", "Canned Fish", "Dried Sprats"}])
+
+    def test_recipe_search_drops_refused_foods_and_survives_without_ai(self):
+        with SessionLocal() as db:
+            recipes = db.query(Recipe).all()
+            find = lambda **state: [r.name for r in meal_planner_agent._find_recipes(recipes, state, {})]
+            self.assertEqual(find(user_request="something with egg")[0], "Egg Fried Rice")
+            self.assertNotIn("Egg Fried Rice", find(user_request="something with egg", avoid_foods=["Egg"]))
+            with patch.object(meal_planner_agent, "IS_POSTGRES", True), \
+                    patch.object(meal_planner_agent, "closest_recipes", side_effect=RuntimeError("AI is down")):
+                self.assertEqual(find(user_request="something with egg")[0], "Egg Fried Rice")
 
     def test_rules_do_not_fill_in_what_the_ai_left_empty(self):
         read = supervisor_agent.RequestUnderstanding(intent="planning", days=5, budget=15000, reasoning="")

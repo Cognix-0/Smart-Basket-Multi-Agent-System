@@ -1,0 +1,49 @@
+shop_name,shop_type,city,latitude,longitude,product_name,category,unit,price_per_unit,available
+Keells Galle,supermarket,Galle,6.0535,80.221,Fish,Fish,kg,920,true
+Keells Galle,supermarket,Galle,6.0535,80.221,Canned Fish,Fish,can,520,true
+Keells Galle,supermarket,Galle,6.0535,80.221,Dried Sprats,Fish,kg,1900,true
+Keells Galle,supermarket,Galle,6.0535,80.221,Garlic,Vegetable,kg,820,true
+Keells Galle,supermarket,Galle,6.0535,80.221,Brinjal,Vegetable,kg,460,true
+Keells Galle,supermarket,Galle,6.0535,80.221,Pumpkin,Vegetable,kg,430,true
+Keells Galle,supermarket,Galle,6.0535,80.221,Cabbage,Vegetable,kg,830,true
+Keells Galle,supermarket,Galle,6.0535,80.221,Okra,Vegetable,kg,480,true
+Keells Galle,supermarket,Galle,6.0535,80.221,Leeks,Vegetable,kg,720,true
+Keells Galle,supermarket,Galle,6.0535,80.221,Bread,Grain,loaf,160,true
+Keells Galle,supermarket,Galle,6.0535,80.221,Wheat Flour,Grain,kg,240,true
+Keells Galle,supermarket,Galle,6.0535,80.221,Rice Flour,Grain,kg,320,true
+Keells Galle,supermarket,Galle,6.0535,80.221,Green Gram,Grain,kg,980,true
+Keells Galle,supermarket,Galle,6.0535,80.221,Chickpeas,Grain,kg,780,true
+Cargills Food City Galle,supermarket,Galle,6.054,80.22,Fish,Fish,kg,890,true
+Cargills Food City Galle,supermarket,Galle,6.054,80.22,Canned Fish,Fish,can,500,true
+Cargills Food City Galle,supermarket,Galle,6.054,80.22,Dried Sprats,Fish,kg,1850,true
+Cargills Food City Galle,supermarket,Galle,6.054,80.22,Garlic,Vegetable,kg,800,true
+Cargills Food City Galle,supermarket,Galle,6.054,80.22,Brinjal,Vegetable,kg,440,true
+Cargills Food City Galle,supermarket,Galle,6.054,80.22,Pumpkin,Vegetable,kg,420,true
+Cargills Food City Galle,supermarket,Galle,6.054,80.22,Cabbage,Vegetable,kg,820,true
+Cargills Food City Galle,supermarket,Galle,6.054,80.22,Okra,Vegetable,kg,460,true
+Cargills Food City Galle,supermarket,Galle,6.054,80.22,Leeks,Vegetable,kg,700,true
+Cargills Food City Galle,supermarket,Galle,6.054,80.22,Bread,Grain,loaf,150,true
+Cargills Food City Galle,supermarket,Galle,6.054,80.22,Wheat Flour,Grain,kg,230,true
+Cargills Food City Galle,supermarket,Galle,6.054,80.22,Rice Flour,Grain,kg,310,true
+Cargills Food City Galle,supermarket,Galle,6.054,80.22,Green Gram,Grain,kg,960,true
+Cargills Food City Galle,supermarket,Galle,6.054,80.22,Chickpeas,Grain,kg,760,true
+Nimal Stores,local_shop,Galle,6.056,80.223,Canned Fish,Fish,can,480,true
+Nimal Stores,local_shop,Galle,6.056,80.223,Dried Sprats,Fish,kg,1700,true
+Nimal Stores,local_shop,Galle,6.056,80.223,Garlic,Vegetable,kg,760,true
+Nimal Stores,local_shop,Galle,6.056,80.223,Brinjal,Vegetable,kg,420,true
+Nimal Stores,local_shop,Galle,6.056,80.223,Pumpkin,Vegetable,kg,400,true
+Nimal Stores,local_shop,Galle,6.056,80.223,Cabbage,Vegetable,kg,780,true
+Nimal Stores,local_shop,Galle,6.056,80.223,Okra,Vegetable,kg,430,true
+Nimal Stores,local_shop,Galle,6.056,80.223,Bread,Grain,loaf,140,true
+Nimal Stores,local_shop,Galle,6.056,80.223,Wheat Flour,Grain,kg,220,true
+Nimal Stores,local_shop,Galle,6.056,80.223,Rice Flour,Grain,kg,290,true
+Nimal Stores,local_shop,Galle,6.056,80.223,Green Gram,Grain,kg,900,true
+Nimal Stores,local_shop,Galle,6.056,80.223,Chickpeas,Grain,kg,720,true
+Galle Saturday Pola,pola,Galle,6.0394,80.217,Fish,Fish,kg,720,true
+Galle Saturday Pola,pola,Galle,6.0394,80.217,Dried Sprats,Fish,kg,1600,true
+Galle Saturday Pola,pola,Galle,6.0394,80.217,Garlic,Vegetable,kg,680,true
+Galle Saturday Pola,pola,Galle,6.0394,80.217,Brinjal,Vegetable,kg,360,true
+Galle Saturday Pola,pola,Galle,6.0394,80.217,Pumpkin,Vegetable,kg,320,true
+Galle Saturday Pola,pola,Galle,6.0394,80.217,Cabbage,Vegetable,kg,650,true
+Galle Saturday Pola,pola,Galle,6.0394,80.217,Okra,Vegetable,kg,350,true
+Galle Saturday Pola,pola,Galle,6.0394,80.217,Leeks,Vegetable,kg,560,true

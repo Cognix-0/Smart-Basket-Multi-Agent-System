@@ -26,6 +26,16 @@ SWAP_GROUPS = [
 ]
 
 
+# shortcut: named by hand, so add new kinds of meat or fish here before a shop sells them.
+FISH = {"Fish", "Canned Fish", "Dried Sprats"}
+
+
+def with_all_fish(foods) -> set[str]:
+    """A family that refuses fish also refuses sprats and canned fish."""
+    foods = set(foods)
+    return foods | FISH if "Fish" in foods else foods
+
+
 def cheapest_prices(db) -> dict[str, float]:
     """Lowest available price of every product a shop sells right now."""
     rows = (

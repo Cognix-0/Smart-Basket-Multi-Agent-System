@@ -1,4 +1,8 @@
+import os
+import tempfile
 import unittest
+
+os.environ["DATABASE_URL"] = f"sqlite:///{tempfile.mkdtemp()}/test.db"  # never the live database or your own
 
 from agents.conversation_agent import _extract_name, _extract_occupation
 from agents.supervisor_agent import _heuristic_understanding

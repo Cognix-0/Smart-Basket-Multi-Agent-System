@@ -1,3 +1,4 @@
+from pgvector.sqlalchemy import Vector
 from sqlalchemy import Column, Integer, String, Float, Boolean, ForeignKey, DateTime, Text
 from sqlalchemy.orm import relationship
 from datetime import datetime
@@ -75,6 +76,15 @@ class Recipe(Base):
 
     items = relationship("RecipeItem", back_populates="recipe")
     steps = relationship("RecipeStep", back_populates="recipe")
+
+
+class RecipeVector(Base):
+    """What a recipe means, as numbers. Only filled on Postgres."""
+    __tablename__ = "recipe_vectors"
+
+    recipe_id = Column(Integer, ForeignKey("recipes.id", ondelete="CASCADE"), primary_key=True)
+    text = Column(String, nullable=False)
+    embedding = Column(Vector(768), nullable=False)
 
 
 class RecipeItem(Base):

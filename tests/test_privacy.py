@@ -1,4 +1,8 @@
+import os
+import tempfile
 import unittest
+
+os.environ["DATABASE_URL"] = f"sqlite:///{tempfile.mkdtemp()}/test.db"  # never the live database or your own
 
 from fastapi.testclient import TestClient
 

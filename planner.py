@@ -1,6 +1,8 @@
 from itertools import combinations
 from math import radians, sin, cos, sqrt, atan2
 
+from sqlalchemy.orm import contains_eager
+
 from models import Recipe, Price, Shop
 
 
@@ -43,7 +45,8 @@ def calculate_distance_km(user_lat, user_lng, shop_lat, shop_lng):
 
 
 def get_price_options(db, product_id, quantity, city=None, user_lat=None, user_lng=None):
-    query = db.query(Price).join(Shop).filter(
+    # contains_eager: one query, not one more for every price, which is slow on a hosted database.
+    query = db.query(Price).join(Shop).options(contains_eager(Price.shop)).filter(
         Price.product_id == product_id,
         Price.available == True
     )

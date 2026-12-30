@@ -1,5 +1,9 @@
 import json
+import os
+import tempfile
 import unittest
+
+os.environ["DATABASE_URL"] = f"sqlite:///{tempfile.mkdtemp()}/test.db"  # never the live database or your own
 
 from evals.run_evals import MESSAGES, broken_promises, right_answers
 

@@ -1,7 +1,10 @@
 import os
+import tempfile
 import unittest
 from datetime import date, timedelta
 from unittest.mock import patch
+
+os.environ["DATABASE_URL"] = f"sqlite:///{tempfile.mkdtemp()}/test.db"  # never the live database or your own
 
 import ai_service
 

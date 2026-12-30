@@ -16,9 +16,8 @@ from ai_service import ai_is_configured, fast_model
 from agents.tools import make_catalog_tools
 
 MAX_ATTEMPTS = 3
-# Treat a basket within this fraction over budget as close enough to accept
-# rather than burn another planning pass on it.
-TOLERANCE = 0.02
+# Families do not mind a few rupees more, so this much over budget still counts as fitting.
+CLOSE_ENOUGH = 100
 
 
 def _costliest_lines(result: Dict[str, Any], limit: int = 3) -> list[dict]:
@@ -120,7 +119,7 @@ def review_basket(state: Dict[str, Any]) -> Dict[str, Any]:
     if best is None or total < (best.get("total_estimated_cost") or float("inf")):
         best_update = {"best_result": result}
 
-    within = overshoot <= max(0.0, budget * TOLERANCE)
+    within = overshoot <= CLOSE_ENOUGH
     exhausted = attempts >= state.get("max_attempts", MAX_ATTEMPTS) - 1
 
     if within or exhausted:

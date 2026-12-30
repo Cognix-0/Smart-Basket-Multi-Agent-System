@@ -30,7 +30,7 @@ def main():
 
     def by_words(search):
         with patch.object(meal_planner_agent, "IS_POSTGRES", False):
-            return meal_planner_agent._find_recipes(recipes, {"user_request": search}, prices, 3)
+            return meal_planner_agent._find_recipes(recipes, {"user_request": search}, prices)[:3]
 
     methods = {"Words": by_words}
     if IS_POSTGRES:

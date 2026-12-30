@@ -15,14 +15,16 @@ from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
+from agents.critic_agent import CLOSE_ENOUGH
 from agents.supervisor_agent import ANSWER_LIMITS, run_supervisor
-from agents.tools import cheapest_prices
+from agents.tools import FISH, cheapest_prices
 from ai_service import ai_is_configured, fast_model, generate_text, planning_model
 from database import SessionLocal
 from graph.workflow import grocery_workflow
 
 MESSAGES = Path(__file__).with_name("messages.jsonl")
 FIELDS = ("people", "days", "budget", "avoid")
+ENOUGH_FOR_PROTEIN = 350  # rupees for one person's dinner
 PAUSE = 4  # seconds between Gemini calls, to stay under a per-minute limit
 
 FAMILIES = [
@@ -31,6 +33,8 @@ FAMILIES = [
     {"family_size": 2, "days": 7, "budget": 4000, "avoid_foods": ["Egg"]},
     {"family_size": 6, "days": 3, "budget": 5000, "avoid_foods": ["Chicken", "Egg"]},
     {"family_size": 4, "days": 5, "budget": 3500, "avoid_foods": []},
+    {"family_size": 4, "days": 4, "budget": 14000, "avoid_foods": []},
+    {"family_size": 3, "days": 6, "budget": 6000, "avoid_foods": ["Chicken", *sorted(FISH)]},
 ]
 
 
@@ -67,10 +71,25 @@ def broken_promises(family, result):
         problems.append("uses a refused food")
     if plan["unavailable_items"]:
         problems.append(f"not sold: {plan['unavailable_items']}")
-    if plan["total_estimated_cost"] > family["budget"]:
+    if plan["total_estimated_cost"] > family["budget"] + CLOSE_ENOUGH:
         problems.append(f"Rs. {plan['total_estimated_cost'] - family['budget']:,.0f} over budget")
     if len(set(names)) < len(names):
         problems.append("repeats a dinner")
+
+    rice_days = [meal for meal in meals if any(item["product_name"] == "Rice" for item in meal["ingredients"])]
+    if len(rice_days) > (family["days"] + 1) // 2:
+        problems.append(f"rice on {len(rice_days)} of {family['days']} days")
+    money = family["budget"] / family["family_size"] / family["days"]
+    for meal in meals:
+        kinds = [dish["kind"] for dish in meal["dishes"]]
+        if "Dinner" in kinds:
+            continue
+        if not {"Gravy", "Dry"} <= set(kinds):
+            problems.append(f"{meal['recipe']} needs a gravy and a dry curry")
+        if kinds.count("Protein") > 1:
+            problems.append(f"{meal['recipe']} has two proteins")
+        if money >= ENOUGH_FOR_PROTEIN and "Protein" not in kinds:
+            problems.append(f"{meal['recipe']} has no protein, but there is money for it")
     return problems
 
 

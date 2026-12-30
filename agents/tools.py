@@ -27,7 +27,7 @@ SWAP_GROUPS = [
 
 
 # shortcut: named by hand, so add new kinds of meat or fish here before a shop sells them.
-FISH = {"Fish", "Canned Fish", "Dried Sprats"}
+FISH = {"Fish", "Canned Fish", "Dried Sprats", "Dried Fish"}
 
 
 def with_all_fish(foods) -> set[str]:

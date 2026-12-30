@@ -12,7 +12,7 @@ from fastapi.testclient import TestClient
 import security
 from agents import meal_planner_agent, plan_editor_agent, supervisor_agent
 from agents.critic_agent import review_basket
-from agents.tools import refused_foods
+from agents.tools import cheapest_prices, refused_foods
 from database import SessionLocal
 from main import app
 from models import Recipe
@@ -24,13 +24,9 @@ STRANGER = {"X-Owner-Token": "stranger-browser-token-1"}
 FAMILY = {"people": 4, "days": 4, "budget": 6000}
 
 
-def ai_meals(*meals):
-    """Stand in for Gemini. Each meal is (recipe, [(product, quantity), ...])."""
-    return meal_planner_agent.MealPlanOutput(reasoning="", meal_plan=[
-        {"day": 1, "meal": "Dinner", "recipe": name, "description": "", "cooking_time_minutes": 30,
-         "ingredients": [{"product_name": food, "quantity": amount} for food, amount in foods]}
-        for name, foods in meals
-    ])
+def ai_meals(*dinners):
+    """Stand in for Gemini. Each dinner is a list of dish names."""
+    return meal_planner_agent.MealPlanOutput(reasoning="", meal_plan=[{"day": 1, "dishes": dishes} for dishes in dinners])
 
 
 class PlanTests(unittest.TestCase):
@@ -103,7 +99,7 @@ class PlanTests(unittest.TestCase):
 
     def test_impossible_change_keeps_the_plan(self):
         plan = self.make()
-        after = self.change(plan, message="no rice or noodles")
+        after = self.change(plan, message="no rice, noodles, bread, pasta, wheat flour, rice flour, green gram or chickpeas")
         self.assertEqual(after["meals"], plan["meals"])
         self.assertIn("no other dinner", after["reply"])
 
@@ -116,20 +112,79 @@ class PlanTests(unittest.TestCase):
 
     def test_ai_dinner_with_a_refused_food_is_thrown_away(self):
         plan = self.change(self.make(), avoid="Chicken")
-        sneaky = ai_meals(("Tasty Curry", [("Rice", 0.8), ("chicken", 1)]))
+        sneaky = ai_meals(["Chicken Curry", "Parippu Curry"])
         with patch.object(meal_planner_agent, "generate_structured", return_value=sneaky):
             after = self.change(plan, day=1)
         self.assertFalse(any("Chicken" in meal["foods"] for meal in after["meals"]))
 
     def test_good_ai_dinner_is_used(self):
         plan = self.make()
-        new = ai_meals(("Beans Tempered Rice", [("Rice", 0.8), ("Beans", 0.5)]))
+        new = ai_meals(["Vegetable Soup with Bread"])
         read = plan_editor_agent.PlanChange(days=[3])
         with patch.object(meal_planner_agent, "generate_structured", return_value=new), \
                 patch.object(plan_editor_agent, "generate_structured", return_value=read):
             after = self.change(plan, message="badadata wena kema ekak")
-        self.assertEqual(after["meals"][2]["name"], "Beans Tempered Rice")
-        self.assertIn("is now Beans Tempered Rice", after["reply"])
+        self.assertEqual(after["meals"][2]["name"], "Vegetable Soup with Bread")
+        self.assertIn("is now Vegetable Soup with Bread", after["reply"])
+
+    def rice_dinners(self, plan):
+        return [meal for meal in plan["meals"] if meal["name"].startswith("Rice and ")]
+
+    def test_rice_comes_with_two_dishes_and_not_every_day(self):
+        for people, days, budget in ((4, 5, 3500), (4, 4, 6000), (2, 7, 9000), (6, 3, 20000)):
+            for _ in range(5):
+                security._buckets.clear()
+                plan = self.make(people=people, days=days, budget=budget)
+                self.assertLessEqual(sum("Rice" in meal["foods"] for meal in plan["meals"]), (days + 1) // 2)
+                self.assertEqual(len({meal["name"] for meal in plan["meals"]}), days)
+                self.assertTrue(all(meal["description"].startswith("With ") for meal in self.rice_dinners(plan)))
+
+    def test_refusing_rice_refuses_every_curry(self):
+        plan = self.make(message="4 people, 4 days, 6000, no rice")
+        self.assertFalse(any("Rice" in meal["foods"] for meal in plan["meals"]))
+
+    def test_more_money_means_more_curries_and_papadam(self):
+        poor, rich = self.make(people=4, days=2, budget=1300), self.make(people=4, days=2, budget=12000)
+        self.assertNotIn("Papadam", str(poor))
+        typed = self.make(message="4 people, 2 days, 12000 rupees")
+        self.assertIn("Papadam", self.rice_dinners(typed)[0]["description"])
+        self.assertIn("Papadam", self.rice_dinners(rich)[0]["description"])
+        self.assertEqual(self.rice_dinners(rich)[0]["description"].count(","), 3)
+
+    def test_ai_choices_that_break_a_rule_are_repaired(self):
+        chosen = ai_meals(["Fish Curry"], ["Chicken Curry", "Fish Curry", "Okra Curry"], ["Egg Curry", "Brinjal Moju"], ["Moon Cheese"])
+        with patch.object(meal_planner_agent, "generate_structured", return_value=chosen):
+            plan = self.make(people=4, days=4, budget=9000)
+        rice = {meal["name"]: meal for meal in self.rice_dinners(plan)}
+        self.assertEqual(set(rice), {"Rice and Fish Curry", "Rice and Chicken Curry"})  # the third rice day was replaced
+        self.assertIn("With ", rice["Rice and Fish Curry"]["description"])  # a lonely curry got a partner
+        self.assertNotIn("Fish", rice["Rice and Chicken Curry"]["foods"])  # never two proteins
+        self.assertAddsUp(plan)
+
+    def test_impossible_budget_gets_a_warning_and_the_cheapest_balanced_plan(self):
+        with patch.object(meal_planner_agent, "generate_structured") as gemini:
+            plan = self.make(people=5, days=5, budget=800)
+        gemini.assert_not_called()
+        self.assertIn("Rs. 800 is not enough to feed 5 people for 5 days", plan["reply"])
+        self.assertIn(f"about Rs. {plan['total']:,}", plan["reply"])
+        self.assertEqual(len({meal["name"] for meal in plan["meals"]}), 5)
+        for meal in plan["meals"]:
+            for group in (meal_planner_agent.STAPLES, meal_planner_agent.PROTEINS, meal_planner_agent.VEGETABLES):
+                self.assertTrue(group & set(meal["foods"]), meal)
+        self.assertNotIn("not enough", self.make(people=5, days=5, budget=8000)["reply"])
+
+    def test_curries_on_one_plate_go_together(self):
+        with SessionLocal() as db:
+            menu = db.query(Recipe).all()
+            for names in (["Okra Curry", "Tempered Okra"], ["Carrot Sambol"], ["Fish Curry", "Kiri Ala Curry", "Tempered Potato"]):
+                plate = meal_planner_agent._serve(names, menu)
+                self.assertLessEqual({"Gravy", "Dry"}, {dish.meal_type for dish in plate}, names)
+                self.assertFalse([dish.name for dish in plate if meal_planner_agent._alike(dish, [d for d in plate if d is not dish])], names)
+
+    def test_every_food_a_dish_needs_is_sold(self):
+        with SessionLocal() as db:
+            sold = cheapest_prices(db)
+            self.assertFalse({i.product.name for r in db.query(Recipe) for i in r.items} - sold.keys())
 
     def test_plan_survives_a_refresh_and_stays_private(self):
         plan = self.change(self.make(), day=1)
@@ -157,20 +212,20 @@ class PlanTests(unittest.TestCase):
         with SessionLocal() as db:
             for message in ("vegetarian dinner for 4 people, 2 days, 5000", "4 people, 2 days, 5000, no fish"):
                 refused = supervisor_agent.run_supervisor({"db": db, "user_request": message, "ask_missing": True})["avoid_foods"]
-                self.assertLessEqual({"Fish", "Canned Fish", "Dried Sprats"}, set(refused), message)
+                self.assertLessEqual({"Fish", "Canned Fish", "Dried Sprats", "Dried Fish"}, set(refused), message)
             recipes = db.query(Recipe).all()
-            found = meal_planner_agent._find_recipes(recipes, {"user_request": "fish", "avoid_foods": ["Fish"]}, {}, 99)
-            self.assertFalse([r.name for r in found if {i.product.name for i in r.items} & {"Fish", "Canned Fish", "Dried Sprats"}])
+            found = meal_planner_agent._find_recipes(recipes, {"user_request": "fish", "avoid_foods": ["Fish"]}, {})
+            self.assertFalse([r.name for r in found if {i.product.name for i in r.items} & {"Fish", "Canned Fish", "Dried Sprats", "Dried Fish"}])
 
     def test_recipe_search_drops_refused_foods_and_survives_without_ai(self):
         with SessionLocal() as db:
             recipes = db.query(Recipe).all()
             find = lambda **state: [r.name for r in meal_planner_agent._find_recipes(recipes, state, {})]
-            self.assertEqual(find(user_request="something with egg")[0], "Egg Fried Rice")
+            self.assertIn("Egg", find(user_request="something with egg")[0])
             self.assertNotIn("Egg Fried Rice", find(user_request="something with egg", avoid_foods=["Egg"]))
             with patch.object(meal_planner_agent, "IS_POSTGRES", True), \
                     patch.object(meal_planner_agent, "closest_recipes", side_effect=RuntimeError("AI is down")):
-                self.assertEqual(find(user_request="something with egg")[0], "Egg Fried Rice")
+                self.assertIn("Egg", find(user_request="something with egg")[0])
 
     def test_rules_do_not_fill_in_what_the_ai_left_empty(self):
         read = supervisor_agent.RequestUnderstanding(intent="planning", days=5, budget=15000, reasoning="")

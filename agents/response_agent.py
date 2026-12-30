@@ -1,6 +1,8 @@
 import time
 from typing import Any, Dict
 
+from agents.critic_agent import CLOSE_ENOUGH
+
 
 def _app_response(state: Dict[str, Any]) -> Dict[str, Any]:
     """Short, everyday words for the plan screen."""
@@ -9,9 +11,13 @@ def _app_response(state: Dict[str, Any]) -> Dict[str, Any]:
     if state.get("error") and not (before and state.get("make_cheaper")):
         return {"assistant_response": state["error"]}
     if not before:
-        if plan["remaining_budget"] >= 0:
+        if -plan["remaining_budget"] <= CLOSE_ENOUGH:
             return {"assistant_response": "Here is your dinner plan. I can only plan dinners for now. Want to change anything?"}
-        return {"assistant_response": f"This dinner plan is Rs. {-plan['remaining_budget']:,.0f} over your budget. Tap Cheaper to bring the cost down."}
+        return {"assistant_response": (
+            f"Rs. {state['budget']:,.0f} is not enough to feed {state['family_size']} "
+            f"{'person' if state['family_size'] == 1 else 'people'} for {state['days']} {'day' if state['days'] == 1 else 'days'}. "
+            f"The least you need for balanced dinners is about Rs. {plan['total_estimated_cost']:,.0f}, so I planned that for you."
+        )}
 
     # When no cheaper dinner was found, plan is still the old one, so this is 0.
     saved = before["total_estimated_cost"] - plan["total_estimated_cost"]

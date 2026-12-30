@@ -5,7 +5,7 @@ from typing import Any, Dict, Literal
 from pydantic import BaseModel, Field
 
 from ai_service import fast_model, generate_structured
-from agents.tools import cheapest_prices, refused_foods
+from agents.tools import FISH, cheapest_prices, refused_foods, with_all_fish
 
 
 NUMBER_WORDS = {
@@ -123,10 +123,11 @@ def _avoid_foods(request: str, understanding, catalog: list[str]) -> list[str]:
     named = {food.casefold() for food in understanding.avoid_foods + refused_foods(request, catalog)}
     diet = " ".join(understanding.dietary_preferences).lower()
     if "vegetarian" in diet or "vegan" in diet:
-        named.add("chicken")
+        named |= {food.casefold() for food in {"Chicken", *FISH}}
     if "vegan" in diet:
         named.add("egg")
-    return [food for food in catalog if food.casefold() in named]
+    refused = with_all_fish(food for food in catalog if food.casefold() in named)
+    return [food for food in catalog if food in refused]
 
 
 # What the plan screen accepts. Anything else counts as missing, so it is asked for.

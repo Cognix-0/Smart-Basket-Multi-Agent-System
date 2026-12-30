@@ -1,7 +1,9 @@
+import json
+import sys
 from pathlib import Path
 
 from database import Base, engine, SessionLocal
-from models import Shop, Product, Price, Recipe, RecipeItem, RecipeStep
+from models import Shop, Product, Price, PriceHistory, Recipe, RecipeItem, RecipeStep
 from morning_price_bot import import_price_csv
 
 
@@ -14,6 +16,7 @@ def seed_database():
     db.query(RecipeStep).delete()
     db.query(RecipeItem).delete()
     db.query(Recipe).delete()
+    db.query(PriceHistory).delete()
     db.query(Price).delete()
     db.query(Product).delete()
     db.query(Shop).delete()
@@ -306,10 +309,37 @@ def seed_database():
     # The feeds add the Galle pola, which the list above does not have.
     for feed in sorted((Path(__file__).parent / "data" / "demo_feeds").glob("*.csv")):
         import_price_csv(feed, source="demo_feed", db=db)
+
+    db = SessionLocal()
+    products = {product.name: product for product in db.query(Product)}
+    for entry in json.loads((Path(__file__).parent / "data" / "recipes.json").read_text(encoding="utf-8")):
+        db.add(Recipe(
+            name=entry["name"],
+            meal_type="Dinner",
+            serving_count=4,
+            difficulty=entry["difficulty"],
+            cooking_time_minutes=entry["minutes"],
+            description=entry["description"],
+            items=[
+                RecipeItem(product=products[food], quantity=amount, unit=products[food].unit)
+                for food, amount in entry["ingredients"].items()
+            ],
+        ))
+    db.commit()
     db.close()
 
     print("Database created and sample data inserted successfully!")
 
 
+def has_data():
+    Base.metadata.create_all(bind=engine)
+    with SessionLocal() as db:
+        return db.query(Recipe).first() is not None
+
+
 if __name__ == "__main__":
-    seed_database()
+    # A server passes --if-empty, so a restart never wipes real prices.
+    if "--if-empty" in sys.argv and has_data():
+        print("The database already has data, so nothing was changed.")
+    else:
+        seed_database()

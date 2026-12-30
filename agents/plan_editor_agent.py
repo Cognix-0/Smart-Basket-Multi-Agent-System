@@ -12,7 +12,7 @@ from typing import Any, Dict
 from pydantic import BaseModel, Field
 
 from ai_service import fast_model, generate_structured
-from agents.tools import cheapest_prices, foods_in, refused_foods
+from agents.tools import cheapest_prices, foods_in, refused_foods, with_all_fish
 
 
 class PlanChange(BaseModel):
@@ -85,7 +85,7 @@ def edit_plan(state: Dict[str, Any]) -> Dict[str, Any]:
     def cost(meal):
         return sum(prices.get(item["product_name"], 0) * item["quantity"] for item in meal["ingredients"])
 
-    avoid, want = known(change.avoid_foods), known(change.want_foods)
+    avoid, want = known(with_all_fish(known(change.avoid_foods))), known(change.want_foods)
     want = [food for food in want if food not in avoid]
     named_days = [meal["day"] for meal in meals if meal["day"] in change.days]
     avoid_foods = [food for food in state.get("avoid_foods", []) if food not in want]

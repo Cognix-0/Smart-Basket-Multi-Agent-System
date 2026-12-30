@@ -15,4 +15,4 @@ COPY --from=web /web/dist web/dist
 RUN useradd app && chown app /app
 USER app
 EXPOSE 8000
-CMD ["sh", "-c", "python seed_data.py && exec uvicorn main:app --host 0.0.0.0 --port ${PORT:-8000}"]
+CMD ["sh", "-c", "python seed_data.py --if-empty && exec uvicorn main:app --host 0.0.0.0 --port ${PORT:-8000}"]

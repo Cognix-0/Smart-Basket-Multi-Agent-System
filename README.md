@@ -81,7 +81,7 @@ You need Python 3.11+ and Node 22+.
 python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 cp .env.example .env            # then add your GEMINI_API_KEY
-python seed_data.py             # demo shops and prices (resets prices, keeps chats)
+python seed_data.py             # demo shops and prices (resets prices and recipes, keeps chats)
 cd web && npm ci && npm run build && cd ..
 uvicorn main:app --reload
 ```
@@ -94,12 +94,14 @@ Tests: `pip install httpx`, then `python -m unittest discover -s tests`. The pla
 
 Evals: `python evals/run_evals.py | tee evals/last_run.txt` tests the AI itself. It scores Gemini against the backup rules on labelled messages in `evals/messages.jsonl` and on finished plans. `evals/new_messages.jsonl` is a second set, written after the first run, to check that a fix works on messages it was not built from. It uses about 50 Gemini calls, or more when plans go over budget.
 
+Search exam: `python evals/run_search.py` compares searching by meaning with matching words, on the recipes in `data/recipes.json`.
+
 ## Deploy on Render
 
 One Python web service runs everything.
 
 - Build: `pip install -r requirements.txt && cd web && npm ci && npm run build`
-- Start: `python seed_data.py && uvicorn main:app --host 0.0.0.0 --port $PORT`
+- Start: `python seed_data.py --if-empty && uvicorn main:app --host 0.0.0.0 --port $PORT`
 - Environment: everything in `.env.example`, plus `NODE_VERSION=22`
 
 ## The plan screen
@@ -116,7 +118,9 @@ The old interface is still at `/app`.
 
 ## Persistence
 
-SQLite stores vendors, products, recipes, current prices, price history, chat sessions, chat messages, agent execution traces, and scraper import runs in `grocery.db`.
+Set `DATABASE_URL` to a Postgres address (such as Neon) and everything is kept there, including recipe vectors in pgvector. Without it the app uses a local SQLite file and finds recipes by matching words. Careful: `python seed_data.py` resets whichever database `DATABASE_URL` points to.
+
+The database stores vendors, products, recipes, current prices, price history, chat sessions, chat messages, agent execution traces, and scraper import runs.
 
 Demo scraper feeds are in `data/demo_feeds/`. Run them from the **Scraper lab** in the UI; the importer can create missing vendors/products and update existing prices while retaining a price audit trail.
 

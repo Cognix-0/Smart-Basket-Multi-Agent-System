@@ -1,13 +1,17 @@
 import json
+import random
 import re
 import time
 from typing import Any, Dict
 
 from pydantic import BaseModel, Field
+from sqlalchemy.orm import selectinload
 
 from ai_service import fast_model, generate_structured, planning_model
-from agents.tools import cheapest_prices, foods_in
-from models import Product, Recipe
+from agents.recipe_search import closest_recipes
+from agents.tools import cheapest_prices, foods_in, with_all_fish
+from database import IS_POSTGRES
+from models import Product, Recipe, RecipeItem
 
 
 class PlannedIngredient(BaseModel):
@@ -31,7 +35,7 @@ class MealPlanOutput(BaseModel):
 
 STOP_WORDS = {
     "a", "an", "and", "for", "family", "of", "plan", "meal", "meals", "dinner",
-    "days", "day", "with", "budget", "lkr", "rs", "people", "please", "make", "me",
+    "days", "day", "with", "dinners", "s", "under", "budget", "lkr", "rs", "people", "please", "make", "me",
 }
 
 
@@ -52,7 +56,32 @@ def _slots(state: Dict[str, Any]) -> list[tuple[int, str]]:
 
 
 def _blocked_foods(state: Dict[str, Any]) -> set[str]:
-    return {*state.get("avoid_foods", []), *state.get("avoid_once", [])}
+    return with_all_fish({*state.get("avoid_foods", []), *state.get("avoid_once", [])})
+
+
+def _find_recipes(recipes: list[Recipe], state: Dict[str, Any], prices: dict[str, float], limit: int = 10) -> list[Recipe]:
+    """The R in RAG: drop refused foods, then best word match first, then cheapest."""
+    blocked = _blocked_foods(state)
+    words = set(re.findall(r"[a-z]+", state.get("user_request", "").lower())) - STOP_WORDS
+    preferences = state.get("dietary_preferences", [])
+
+    def cost(recipe):
+        return sum(prices.get(item.product.name, 0) * item.quantity for item in recipe.items) / recipe.serving_count
+
+    allowed = [recipe for recipe in recipes if not blocked & {item.product.name for item in recipe.items}]
+    if not words and not state.get("critique"):
+        # Nothing to match, as with the form: a random pick that fits the money, not the same cheap dinners every time.
+        per_person = state.get("budget", 0) / state.get("family_size", 4) / len(_slots(state))
+        random.shuffle(allowed)
+        allowed.sort(key=lambda recipe: cost(recipe) > per_person)
+        return allowed[:limit]
+    allowed.sort(key=lambda recipe: (-_recipe_score(recipe, words, preferences), cost(recipe)))
+    if words and allowed and IS_POSTGRES:
+        try:
+            return closest_recipes(state["user_request"], allowed, limit)
+        except Exception as error:  # no AI: keep the word-match order
+            print(f"[recipes] vector search failed: {error!r}")
+    return allowed[:limit]
 
 
 def _replaced_names(state: Dict[str, Any]) -> set[str]:
@@ -162,7 +191,7 @@ def _fallback_plan(state: Dict[str, Any], recipes: list[Recipe]) -> list[dict[st
 def plan_meals(state: Dict[str, Any]) -> Dict[str, Any]:
     started = time.perf_counter()
     db = state["db"]
-    recipes = db.query(Recipe).all()
+    recipes = db.query(Recipe).options(selectinload(Recipe.items).joinedload(RecipeItem.product)).all()
     products = db.query(Product).order_by(Product.category, Product.name).all()
     if not recipes or not products:
         summary = "The SQL recipe or product catalog is empty."
@@ -179,9 +208,17 @@ def plan_meals(state: Dict[str, Any]) -> Dict[str, Any]:
         for product in products
         if product.name in prices and product.name not in blocked
     ]
+    found = _find_recipes(recipes, state, prices)
+    people = state.get("family_size", 4)
     recipe_context = [
-        {"name": recipe.name, "description": recipe.description, "meal_type": recipe.meal_type}
-        for recipe in recipes
+        {
+            "name": recipe.name,
+            "description": recipe.description,
+            "ingredients_for_this_family": {
+                item.product.name: round(item.quantity * people / recipe.serving_count, 2) for item in recipe.items
+            },
+        }
+        for recipe in found
     ]
     slots = _slots(state)
     expected_slots = len(slots)
@@ -209,7 +246,7 @@ def plan_meals(state: Dict[str, Any]) -> Dict[str, Any]:
         "shopping_mode": state.get("shopping_mode"),
         "dietary_preferences": state.get("dietary_preferences", []),
         "available_products": product_catalog,
-        "sql_recipe_inspiration": recipe_context,
+        "family_recipes": recipe_context,
     }
     if replacing:
         payload["dinners_already_planned"] = [meal["recipe"] for meal in kept_meals]
@@ -225,7 +262,8 @@ def plan_meals(state: Dict[str, Any]) -> Dict[str, Any]:
     system_instruction = (
         "You are the Meal Planner Agent for a Sri Lankan household. Create exactly the requested number of "
         "meal slots, one for every requested meal type on every day. Generate varied, realistic meals rather "
-        "than repeating the same recipe. You may invent new recipe combinations, but every ingredient must use "
+        "than repeating the same recipe. Use each dinner in family_recipes at most once, with its amounts, then invent "
+        "different dinners for the remaining slots. No two slots may have the same dinner. Every ingredient must use "
         "a product_name copied EXACTLY from available_products. Quantities must be the TOTAL required for the "
         "whole family for that meal and must use the product's catalog unit implicitly. Keep recipes affordable, "
         "respect dietary preferences, and never invent prices or vendors. Honor the full requested duration."
@@ -292,7 +330,7 @@ def plan_meals(state: Dict[str, Any]) -> Dict[str, Any]:
 
     retrieved = [
         {"recipe_id": recipe.id, "name": recipe.name}
-        for recipe in recipes[:5]
+        for recipe in found
     ]
     duration = int((time.perf_counter() - started) * 1000)
     summary = (

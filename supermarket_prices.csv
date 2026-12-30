@@ -1,0 +1,25 @@
+shop_name,shop_type,city,latitude,longitude,product_name,category,unit,price_per_unit,available
+Keells Galle,supermarket,Galle,6.0535,80.2210,Rice,Grain,kg,370,true
+Keells Galle,supermarket,Galle,6.0535,80.2210,Chicken,Meat,kg,1600,true
+Keells Galle,supermarket,Galle,6.0535,80.2210,Dhal,Grain,kg,710,true
+Keells Galle,supermarket,Galle,6.0535,80.2210,Coconut,Vegetable,piece,150,true
+Keells Galle,supermarket,Galle,6.0535,80.2210,Onion,Vegetable,kg,510,true
+Keells Galle,supermarket,Galle,6.0535,80.2210,Tomato,Vegetable,kg,450,true
+Keells Galle,supermarket,Galle,6.0535,80.2210,Green Chili,Vegetable,kg,920,true
+Keells Galle,supermarket,Galle,6.0535,80.2210,Curry Powder,Spice,packet,190,true
+Cargills Food City Galle,supermarket,Galle,6.0540,80.2200,Rice,Grain,kg,390,true
+Cargills Food City Galle,supermarket,Galle,6.0540,80.2200,Chicken,Meat,kg,1550,true
+Cargills Food City Galle,supermarket,Galle,6.0540,80.2200,Dhal,Grain,kg,690,true
+Cargills Food City Galle,supermarket,Galle,6.0540,80.2200,Coconut,Vegetable,piece,145,true
+Cargills Food City Galle,supermarket,Galle,6.0540,80.2200,Onion,Vegetable,kg,490,true
+Cargills Food City Galle,supermarket,Galle,6.0540,80.2200,Tomato,Vegetable,kg,430,true
+Cargills Food City Galle,supermarket,Galle,6.0540,80.2200,Green Chili,Vegetable,kg,900,true
+Cargills Food City Galle,supermarket,Galle,6.0540,80.2200,Curry Powder,Spice,packet,210,true
+Arpico Supercentre Galle,supermarket,Galle,6.0550,80.2220,Rice,Grain,kg,405,true
+Arpico Supercentre Galle,supermarket,Galle,6.0550,80.2220,Chicken,Meat,kg,1620,true
+Arpico Supercentre Galle,supermarket,Galle,6.0550,80.2220,Dhal,Grain,kg,725,true
+Arpico Supercentre Galle,supermarket,Galle,6.0550,80.2220,Coconut,Vegetable,piece,160,true
+Arpico Supercentre Galle,supermarket,Galle,6.0550,80.2220,Onion,Vegetable,kg,530,true
+Arpico Supercentre Galle,supermarket,Galle,6.0550,80.2220,Tomato,Vegetable,kg,455,true
+Arpico Supercentre Galle,supermarket,Galle,6.0550,80.2220,Green Chili,Vegetable,kg,940,true
+Arpico Supercentre Galle,supermarket,Galle,6.0550,80.2220,Curry Powder,Spice,packet,230,true

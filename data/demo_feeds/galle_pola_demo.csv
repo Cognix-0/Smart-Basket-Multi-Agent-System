@@ -1,0 +1,8 @@
+shop_name,shop_type,city,latitude,longitude,product_name,category,unit,price_per_unit,available
+Galle Saturday Pola,pola,Galle,6.0394,80.2170,Rice,Grain,kg,315,true
+Galle Saturday Pola,pola,Galle,6.0394,80.2170,Coconut,Vegetable,piece,95,true
+Galle Saturday Pola,pola,Galle,6.0394,80.2170,Onion,Vegetable,kg,335,true
+Galle Saturday Pola,pola,Galle,6.0394,80.2170,Tomato,Vegetable,kg,245,true
+Galle Saturday Pola,pola,Galle,6.0394,80.2170,Carrot,Vegetable,kg,430,true
+Galle Saturday Pola,pola,Galle,6.0394,80.2170,Beans,Vegetable,kg,440,true
+Galle Saturday Pola,pola,Galle,6.0394,80.2170,Green Chili,Vegetable,kg,590,true

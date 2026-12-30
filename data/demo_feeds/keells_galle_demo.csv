@@ -1,0 +1,7 @@
+shop_name,shop_type,city,latitude,longitude,product_name,category,unit,price_per_unit,available
+Keells Galle,supermarket,Galle,6.0535,80.2210,Rice,Grain,kg,372,true
+Keells Galle,supermarket,Galle,6.0535,80.2210,Dhal,Grain,kg,705,true
+Keells Galle,supermarket,Galle,6.0535,80.2210,Chicken,Meat,kg,1625,true
+Keells Galle,supermarket,Galle,6.0535,80.2210,Egg,Protein,piece,67,true
+Keells Galle,supermarket,Galle,6.0535,80.2210,Tomato,Vegetable,kg,445,true
+Keells Galle,supermarket,Galle,6.0535,80.2210,Onion,Vegetable,kg,510,true

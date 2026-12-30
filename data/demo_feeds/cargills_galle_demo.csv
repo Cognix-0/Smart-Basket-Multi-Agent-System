@@ -1,0 +1,7 @@
+shop_name,shop_type,city,latitude,longitude,product_name,category,unit,price_per_unit,available
+Cargills Food City Galle,supermarket,Galle,6.0540,80.2200,Rice,Grain,kg,385,true
+Cargills Food City Galle,supermarket,Galle,6.0540,80.2200,Dhal,Grain,kg,688,true
+Cargills Food City Galle,supermarket,Galle,6.0540,80.2200,Chicken,Meat,kg,1560,true
+Cargills Food City Galle,supermarket,Galle,6.0540,80.2200,Egg,Protein,piece,66,true
+Cargills Food City Galle,supermarket,Galle,6.0540,80.2200,Carrot,Vegetable,kg,585,true
+Cargills Food City Galle,supermarket,Galle,6.0540,80.2200,Beans,Vegetable,kg,610,true

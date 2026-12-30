@@ -6,6 +6,7 @@ from typing import Any, Dict
 from pydantic import BaseModel, Field
 
 from ai_service import fast_model, generate_structured, planning_model
+from agents.tools import cheapest_prices, foods_in
 from models import Product, Recipe
 
 
@@ -44,6 +45,35 @@ def _recipe_score(recipe: Recipe, query_tokens: set[str], preferences: list[str]
     return score
 
 
+def _slots(state: Dict[str, Any]) -> list[tuple[int, str]]:
+    """Every (day, meal) to fill: the whole plan, or only the days being changed."""
+    days = state.get("replace_days") or range(1, state.get("days", 1) + 1)
+    return [(day, meal) for day in days for meal in state.get("meal_types", ["Dinner"])]
+
+
+def _blocked_foods(state: Dict[str, Any]) -> set[str]:
+    return {*state.get("avoid_foods", []), *state.get("avoid_once", [])}
+
+
+def _replaced_names(state: Dict[str, Any]) -> set[str]:
+    return {meal["recipe"] for meal in state.get("current_meals", []) if meal["day"] in state["replace_days"]}
+
+
+def _check_meal(meal: PlannedMeal, state: Dict[str, Any]) -> None:
+    """Refuse an AI meal that breaks a rule, whatever the prompt told it."""
+    used = {ingredient.product_name.casefold() for ingredient in meal.ingredients}
+    blocked = _blocked_foods(state)
+    if used & {food.casefold() for food in blocked} or foods_in(meal.recipe, blocked):
+        raise ValueError(f"{meal.recipe} uses a food the family left out")
+    wanted = {food.casefold() for food in state.get("want_foods", [])}
+    if wanted and not used & wanted:
+        raise ValueError(f"{meal.recipe} does not use a food the family asked for")
+    if meal.recipe in _replaced_names(state):
+        raise ValueError(f"{meal.recipe} is the dinner being replaced")
+    if not used or any(ingredient.quantity <= 0 for ingredient in meal.ingredients):
+        raise ValueError(f"{meal.recipe} has an empty ingredient")
+
+
 def _fallback_plan(state: Dict[str, Any], recipes: list[Recipe]) -> list[dict[str, Any]]:
     request = state.get("user_request", "").lower()
     preferences = state.get("dietary_preferences", [])
@@ -62,6 +92,17 @@ def _fallback_plan(state: Dict[str, Any], recipes: list[Recipe]) -> list[dict[st
         templates = [template for template in templates if not any(name == "Chicken" for name, _ in template[3])]
     if "vegan" in preferences:
         templates = [template for template in templates if not any(name == "Egg" for name, _ in template[3])]
+    blocked = _blocked_foods(state)
+    wanted = set(state.get("want_foods", []))
+    replaced = _replaced_names(state)
+    templates = [
+        template for template in templates
+        if not any(name in blocked for name, _ in template[3])
+        and (not wanted or any(name in wanted for name, _ in template[3]))
+        and template[0] not in replaced
+    ]
+    if not templates:
+        return []
     if "chicken" in request:
         templates.sort(key=lambda template: not any(name == "Chicken" for name, _ in template[3]))
     elif "egg" in request:
@@ -82,25 +123,39 @@ def _fallback_plan(state: Dict[str, Any], recipes: list[Recipe]) -> list[dict[st
         attempt = state.get("attempts", 0)
         templates = templates[attempt % len(templates):] + templates[:attempt % len(templates)]
 
+    kept = [meal["recipe"] for meal in state.get("current_meals", [])]
+    templates.sort(key=lambda template: template[0] in kept)
+    if state.get("make_cheaper"):
+        prices = cheapest_prices(state["db"])
+
+        def cost(template):
+            return scale * sum(prices.get(name, 0) * quantity for name, quantity in template[3])
+
+        # A low-cost dinner may be repeated, but not more than twice in one plan.
+        templates = [
+            template for template in templates
+            if cost(template) < state["replaced_cost"] and kept.count(template[0]) < 2
+        ]
+        templates.sort(key=lambda template: (template[0] in kept, cost(template)))
+        if not templates:
+            return []
+
     plan = []
-    slot = 0
-    for day in range(1, state.get("days", 1) + 1):
-        for meal_type in state.get("meal_types", ["Dinner"]):
-            name, description, cooking_time, ingredients = templates[slot % len(templates)]
-            plan.append({
-                "day": day,
-                "meal": meal_type,
-                "recipe_id": None,
-                "recipe": name,
-                "description": description,
-                "cooking_time_minutes": cooking_time,
-                "ingredients": [
-                    {"product_name": product_name, "quantity": round(quantity * scale, 2)}
-                    for product_name, quantity in ingredients
-                ],
-                "source": "sql_fallback",
-            })
-            slot += 1
+    for slot, (day, meal_type) in enumerate(_slots(state)):
+        name, description, cooking_time, ingredients = templates[slot % len(templates)]
+        plan.append({
+            "day": day,
+            "meal": meal_type,
+            "recipe_id": None,
+            "recipe": name,
+            "description": description,
+            "cooking_time_minutes": cooking_time,
+            "ingredients": [
+                {"product_name": product_name, "quantity": round(quantity * scale, 2)}
+                for product_name, quantity in ingredients
+            ],
+            "source": "sql_fallback",
+        })
     return plan
 
 
@@ -116,15 +171,22 @@ def plan_meals(state: Dict[str, Any]) -> Dict[str, Any]:
             "trace": [{"agent": "Meal Planner", "status": "failed", "summary": summary, "duration_ms": 0, "ai_used": False}],
         }
 
+    # Real prices let the first plan land near the budget, and blocked foods are never offered.
+    prices = cheapest_prices(db)
+    blocked = _blocked_foods(state)
     product_catalog = [
-        {"name": product.name, "category": product.category, "unit": product.unit}
+        {"name": product.name, "category": product.category, "unit": product.unit, "cheapest_price_lkr": prices[product.name]}
         for product in products
+        if product.name in prices and product.name not in blocked
     ]
     recipe_context = [
         {"name": recipe.name, "description": recipe.description, "meal_type": recipe.meal_type}
         for recipe in recipes
     ]
-    expected_slots = state.get("days", 1) * len(state.get("meal_types", ["Dinner"]))
+    slots = _slots(state)
+    expected_slots = len(slots)
+    replacing = state.get("replace_days")
+    kept_meals = [meal for meal in state.get("current_meals", []) if replacing and meal["day"] not in replacing]
     meal_plan = []
     ai_used = False
     ai_errors = []
@@ -141,7 +203,7 @@ def plan_meals(state: Dict[str, Any]) -> Dict[str, Any]:
     payload: dict[str, Any] = {
         "user_request": state.get("user_request"),
         "family_size": state.get("family_size"),
-        "days": state.get("days"),
+        "days": expected_slots if replacing else state.get("days"),
         "meal_types_each_day": state.get("meal_types", ["Dinner"]),
         "budget_lkr": state.get("budget"),
         "shopping_mode": state.get("shopping_mode"),
@@ -149,6 +211,11 @@ def plan_meals(state: Dict[str, Any]) -> Dict[str, Any]:
         "available_products": product_catalog,
         "sql_recipe_inspiration": recipe_context,
     }
+    if replacing:
+        payload["dinners_already_planned"] = [meal["recipe"] for meal in kept_meals]
+        payload["dinners_to_replace"] = sorted(_replaced_names(state))
+        payload["must_use_one_of"] = state.get("want_foods", [])
+        payload["replacement_must_cost_less_than_lkr"] = state.get("replaced_cost") if state.get("make_cheaper") else None
     if critique:
         payload["revision_attempt"] = attempt_number
         payload["critic_instruction"] = critique
@@ -169,6 +236,13 @@ def plan_meals(state: Dict[str, Any]) -> Dict[str, Any]:
             "and materially reduce cost: avoid or cut back the products listed in avoid_or_reduce_products "
             "and choose cheaper catalog alternatives. Keep the same number of meal slots."
         )
+    if replacing:
+        system_instruction += (
+            " The family is changing a saved plan. Create ONLY the replacement dinners, following user_request. "
+            "They must be different dishes from dinners_already_planned and dinners_to_replace. If must_use_one_of "
+            "is not empty, each one must use a product from it. If replacement_must_cost_less_than_lkr is set, "
+            "use cheapest_price_lkr to keep each replacement clearly below that amount for the whole family."
+        )
     candidate_models = list(dict.fromkeys([planning_model(), fast_model()]))
     for candidate_model in candidate_models:
         try:
@@ -182,10 +256,11 @@ def plan_meals(state: Dict[str, Any]) -> Dict[str, Any]:
                 max_output_tokens=16384 if expected_slots > 14 else 8192,
             )
             candidate_plan = []
-            for meal in result.meal_plan[:expected_slots]:
+            for (day, meal_type), meal in zip(slots, result.meal_plan):
+                _check_meal(meal, state)
                 candidate_plan.append({
-                    "day": meal.day,
-                    "meal": meal.meal,
+                    "day": day,
+                    "meal": meal_type,
                     "recipe_id": None,
                     "recipe": meal.recipe,
                     "description": meal.description,
@@ -206,6 +281,14 @@ def plan_meals(state: Dict[str, Any]) -> Dict[str, Any]:
     if not ai_used:
         meal_plan = _fallback_plan(state, recipes)
         reasoning = "A grounded SQL fallback plan was used because Gemini planning was unavailable."
+    if not meal_plan:
+        summary = "I could not find a cheaper dinner." if state.get("make_cheaper") else "I have no other dinner that fits what you asked for."
+        return {
+            "error": summary,
+            "trace": [{"agent": "Meal Planner", "status": "failed", "summary": summary, "duration_ms": 0, "ai_used": False}],
+        }
+    changed = len(meal_plan)
+    meal_plan = sorted(kept_meals + meal_plan, key=lambda meal: meal["day"])
 
     retrieved = [
         {"recipe_id": recipe.id, "name": recipe.name}
@@ -213,7 +296,7 @@ def plan_meals(state: Dict[str, Any]) -> Dict[str, Any]:
     ]
     duration = int((time.perf_counter() - started) * 1000)
     summary = (
-        f"{'Gemini generated' if ai_used else 'SQL fallback generated'} {len(meal_plan)} varied meal slot(s) "
+        f"{'Gemini generated' if ai_used else 'SQL fallback generated'} {changed} varied meal slot(s) "
         f"for {state.get('days', 1)} day(s)."
     )
     if ai_errors and not ai_used:

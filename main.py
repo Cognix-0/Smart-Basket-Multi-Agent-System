@@ -3,6 +3,7 @@ from pathlib import Path
 from uuid import uuid4
 
 from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 from datetime import datetime
 from typing import Literal, Optional
 
@@ -25,6 +26,7 @@ from models import (
     UserMemory,
 )
 from planner import create_grocery_plan
+from plans import router as plans_router
 from ai_service import ai_is_configured, fast_model, planning_model
 from graph.workflow import grocery_workflow
 from morning_price_bot import import_price_csv
@@ -41,15 +43,19 @@ from security import (
 
 BASE_DIR = Path(__file__).resolve().parent
 DEMO_FEED_DIR = BASE_DIR / "data" / "demo_feeds"
+WEB_DIR = BASE_DIR / "web" / "dist"
 
 Base.metadata.create_all(bind=engine)
 ensure_schema()
 
 app = FastAPI(
-    title="SmartBasket AI",
-    description="AI Grocery Planning and Smart Shopping Assistant for Sri Lanka",
+    title="SathiMalla",
+    description="Family grocery planner for Sri Lanka",
     version="1.0.0"
 )
+app.include_router(plans_router)
+# The React app, built by `npm run build` in web/. check_dir lets the API and tests run without it.
+app.mount("/assets", StaticFiles(directory=WEB_DIR / "assets", check_dir=False), name="assets")
 
 @app.get("/app")
 def open_frontend():
@@ -115,7 +121,8 @@ def choose_recipe_by_dinner_idea(db: Session, dinner_idea: str):
 
 @app.get("/")
 def home():
-    return FileResponse(BASE_DIR / "frontend" / "index.html")
+    built = WEB_DIR / "index.html"
+    return FileResponse(built if built.exists() else BASE_DIR / "frontend" / "index.html")
 
 
 @app.get("/api/health")

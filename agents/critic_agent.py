@@ -121,7 +121,7 @@ def review_basket(state: Dict[str, Any]) -> Dict[str, Any]:
         best_update = {"best_result": result}
 
     within = overshoot <= max(0.0, budget * TOLERANCE)
-    exhausted = attempts >= MAX_ATTEMPTS - 1
+    exhausted = attempts >= state.get("max_attempts", MAX_ATTEMPTS) - 1
 
     if within or exhausted:
         verdict = "accept"
@@ -138,6 +138,8 @@ def review_basket(state: Dict[str, Any]) -> Dict[str, Any]:
         duration = int((time.perf_counter() - started) * 1000)
         return {
             "verdict": verdict,
+            # Hand on the basket this summary talks about, not just the last one tried.
+            "shopping_result": result if within or best_update else best,
             **best_update,
             "trace": [{"agent": "Critic", "status": "completed", "summary": summary,
                        "duration_ms": duration, "ai_used": False}],

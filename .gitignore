@@ -19,3 +19,7 @@ grocery.db
 .DS_Store
 Thumbs.db
 .vscode/
+
+# React app
+web/node_modules/
+web/dist/

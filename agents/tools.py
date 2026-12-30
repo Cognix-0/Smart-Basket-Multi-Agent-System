@@ -8,7 +8,10 @@ Every tool reads only from the SQL catalog. The model never supplies a price,
 so a hijacked or hallucinating model cannot invent one.
 """
 
+import re
 from typing import Any, Callable
+
+from sqlalchemy import func
 
 from models import Price, Product, Shop
 
@@ -21,6 +24,35 @@ SWAP_GROUPS = [
     {"Rice", "Noodles"},                               # staples
     {"Potato", "Carrot", "Beans", "Tomato", "Onion"},  # vegetables
 ]
+
+
+def cheapest_prices(db) -> dict[str, float]:
+    """Lowest available price of every product a shop sells right now."""
+    rows = (
+        db.query(Product.name, func.min(Price.price_per_unit))
+        .join(Price, Price.product_id == Product.id)
+        .filter(Price.available == True)  # noqa: E712
+        .group_by(Product.name)
+    )
+    return {name: price for name, price in rows}
+
+
+def foods_in(text: str, names) -> list[str]:
+    """Catalog foods named in a message, singular or plural."""
+    lowered = text.lower()
+    return [
+        name for name in names
+        if re.search(rf"\b{re.escape(name.lower().removesuffix('s'))}(?:e?s)?\b", lowered)
+    ]
+
+
+def refused_foods(text: str, names) -> list[str]:
+    """Catalog foods a message asks to leave out, such as "no chicken or egg"."""
+    clauses = re.findall(
+        r"\b(?:no|not|without|avoid|skip|less|hates?|allergic|allergy|do(?:es)?n'?t|cannot|can'?t)\b(.*?)(?=\b(?:but|with|want|add)\b|[.;]|$)",
+        text.lower(),
+    )
+    return foods_in(" ".join(clauses), names)
 
 
 def _swap_candidates(db, product: Product) -> list[Product]:

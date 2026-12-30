@@ -2,8 +2,44 @@ import time
 from typing import Any, Dict
 
 
+def _app_response(state: Dict[str, Any]) -> Dict[str, Any]:
+    """Short, everyday words for the plan screen."""
+    plan = state.get("shopping_result")
+    before = state.get("current_plan")
+    if state.get("error") and not (before and state.get("make_cheaper")):
+        return {"assistant_response": state["error"]}
+    if not before:
+        if plan["remaining_budget"] >= 0:
+            return {"assistant_response": "Here is your plan. Want to change anything?"}
+        return {"assistant_response": f"This plan is Rs. {-plan['remaining_budget']:,.0f} over your budget. Tap Cheaper to bring the cost down."}
+
+    # When no cheaper dinner was found, plan is still the old one, so this is 0.
+    saved = before["total_estimated_cost"] - plan["total_estimated_cost"]
+    if state.get("make_cheaper") and saved <= 0:
+        message = "I could not find a cheaper dinner."
+        if before["remaining_budget"] < 0:
+            message += f" Your plan is still Rs. {-before['remaining_budget']:,.0f} over your budget. Try fewer days or more money."
+        # Asked for cheaper, so never swap in something that costs the same or more.
+        return {"assistant_response": message, "shopping_result": before}
+
+    day_names = {meal["day"]: meal["day_name"] for meal in state["current_meals"]}
+    changes = [
+        f"{day_names[meal['day']]} is now {meal['recipe']}."
+        for meal in plan["meal_plan"] if meal["day"] in state["replace_days"]
+    ]
+    cost = "The cost stays the same." if not saved else (
+        f"You save Rs. {saved:,.0f}." if saved > 0 else f"It costs Rs. {-saved:,.0f} more."
+    )
+    return {"assistant_response": " ".join([*changes, cost])}
+
+
 def compose_response(state: Dict[str, Any]) -> Dict[str, Any]:
     started = time.perf_counter()
+    if state.get("app"):
+        return {
+            **_app_response(state),
+            "trace": [{"agent": "Response Composer", "status": "completed", "summary": "Wrote a short reply.", "duration_ms": 0}],
+        }
     if state.get("error"):
         message = f"I could not complete this plan: {state['error']}"
     else:

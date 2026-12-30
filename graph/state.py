@@ -33,6 +33,21 @@ class AgentState(TypedDict, total=False):
     meal_plan_reasoning: str
     assistant_response: str
     error: str
+    # --- the plan screen: asking for missing answers and changing a saved plan ---
+    app: bool                           # reply in short, everyday words
+    ask_missing: bool                   # ask instead of filling in defaults
+    answers: Dict[str, Any]
+    missing: List[str]
+    change: Dict[str, Any]              # a tapped change, already understood
+    current_plan: Dict[str, Any]
+    current_meals: List[Dict[str, Any]]
+    replace_days: List[int]
+    replaced_cost: float
+    make_cheaper: bool
+    avoid_foods: List[str]              # blocked in code for the whole plan
+    avoid_once: List[str]               # blocked only in the dinner being replaced
+    want_foods: List[str]
+    max_attempts: int
     # --- agentic control loop ---
     attempts: int                       # planning passes already spent
     verdict: str                        # "accept" | "revise", set by the Critic

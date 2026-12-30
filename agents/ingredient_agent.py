@@ -1,3 +1,4 @@
+import math
 import time
 from collections import defaultdict
 from typing import Any, Dict
@@ -58,7 +59,9 @@ def parse_ingredients(state: Dict[str, Any]) -> Dict[str, Any]:
 
     ingredients = []
     for item in aggregated.values():
-        item["quantity"] = round(item["quantity"], 2)
+        # Round up to what a shop can sell: whole eggs and packets, or steps of 50 g.
+        steps = 20 if item["unit"] == "kg" else 1
+        item["quantity"] = math.ceil(item["quantity"] * steps - 0.001) / steps
         ingredients.append(item)
     ingredients.sort(key=lambda item: item["name"])
 

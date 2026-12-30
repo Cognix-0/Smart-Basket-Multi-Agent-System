@@ -1,5 +1,8 @@
+from pathlib import Path
+
 from database import Base, engine, SessionLocal
 from models import Shop, Product, Price, Recipe, RecipeItem, RecipeStep
+from morning_price_bot import import_price_csv
 
 
 def seed_database():
@@ -299,6 +302,10 @@ def seed_database():
         db.add(RecipeStep(recipe_id=soya_recipe.id, step_number=i, instruction=step))
 
     db.commit()
+
+    # The feeds add the Galle pola, which the list above does not have.
+    for feed in sorted((Path(__file__).parent / "data" / "demo_feeds").glob("*.csv")):
+        import_price_csv(feed, source="demo_feed", db=db)
     db.close()
 
     print("Database created and sample data inserted successfully!")

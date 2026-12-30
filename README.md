@@ -1,6 +1,8 @@
-# SmartBasket AI
+# SathiMalla
 
-SmartBasket AI is a LangGraph-powered grocery planning and vendor marketplace demo for Sri Lanka. It combines a genuinely conversational chatbot, Gemini-generated meal planning, deterministic basket optimization, location-aware travel cost, vendor price publishing, and CSV catalog ingestion in one FastAPI application.
+A family grocery planner for Sri Lanka. It grew out of SmartBasket AI, built by Team Dark Horse for the AGENTRIX '26 hackathon.
+
+SathiMalla is a LangGraph-powered grocery planning and vendor marketplace demo for Sri Lanka. It combines a genuinely conversational chatbot, Gemini-generated meal planning, deterministic basket optimization, location-aware travel cost, vendor price publishing, and CSV catalog ingestion in one FastAPI application.
 
 ## Agent workflow
 
@@ -73,12 +75,42 @@ Access model:
 
 ## Run locally
 
-```powershell
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt
-.\.venv\Scripts\python.exe -m uvicorn main:app --reload
+You need Python 3.11+ and Node 22+.
+
+```bash
+python3 -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt
+cp .env.example .env            # then add your GEMINI_API_KEY
+python seed_data.py             # demo shops and prices (resets prices, keeps chats)
+cd web && npm ci && npm run build && cd ..
+uvicorn main:app --reload
 ```
 
-Open `http://127.0.0.1:8000`.
+Open `http://127.0.0.1:8000`. Without a Gemini key it still plans, using its own rules.
+
+To work on the screens, keep `uvicorn` running and run `npm run dev` inside `web/` in a second terminal.
+
+Tests: `pip install httpx`, then `python -m unittest discover -s tests`. The plan tests never call Gemini.
+
+## Deploy on Render
+
+One Python web service runs everything.
+
+- Build: `pip install -r requirements.txt && cd web && npm ci && npm run build`
+- Start: `python seed_data.py && uvicorn main:app --host 0.0.0.0 --port $PORT`
+- Environment: everything in `.env.example`, plus `NODE_VERSION=22`
+
+## The plan screen
+
+The React app in `web/` uses three routes in `plans.py`:
+
+- `POST /api/plans` makes a plan from the form, or from a typed message. If something is missing it returns `missing` instead of guessing.
+- `POST /api/plans/{id}/change` changes only the dinners the family means, through the **Plan Editor** agent. The new dinner then goes through the same Ingredient Parser, Basket Optimizer and Critic.
+- `GET /api/plans/{id}` reads a saved plan back.
+
+Foods a family refuses are removed from the catalog before planning, and any AI dinner that still uses one is thrown away in code. This is not an allergy guarantee: the catalog does not know what is inside packets such as noodles.
+
+The old interface is still at `/app`.
 
 ## Persistence
 

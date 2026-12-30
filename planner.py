@@ -70,7 +70,8 @@ def get_price_options(db, product_id, quantity, city=None, user_lat=None, user_l
             "city": price.shop.city,
             "distance_km": distance_km,
             "price_per_unit": price.price_per_unit,
-            "item_cost": round(price.price_per_unit * quantity, 2),
+            # Whole rupees, so a list always adds up to the total it shows.
+            "item_cost": float(round(price.price_per_unit * quantity)),
             "source": price.source,
             "updated_at": str(price.updated_at)
         })

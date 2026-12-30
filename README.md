@@ -92,6 +92,8 @@ To work on the screens, keep `uvicorn` running and run `npm run dev` inside `web
 
 Tests: `pip install httpx`, then `python -m unittest discover -s tests`. The plan tests never call Gemini.
 
+Evals: `python evals/run_evals.py | tee evals/last_run.txt` tests the AI itself. It scores Gemini against the backup rules on labelled messages in `evals/messages.jsonl` and on finished plans. `evals/new_messages.jsonl` is a second set, written after the first run, to check that a fix works on messages it was not built from. It uses about 50 Gemini calls, or more when plans go over budget.
+
 ## Deploy on Render
 
 One Python web service runs everything.

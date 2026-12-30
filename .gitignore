@@ -20,6 +20,9 @@ grocery.db
 Thumbs.db
 .vscode/
 
+# Eval output
+evals/last_run.txt
+
 # React app
 web/node_modules/
 web/dist/

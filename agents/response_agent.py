@@ -10,8 +10,8 @@ def _app_response(state: Dict[str, Any]) -> Dict[str, Any]:
         return {"assistant_response": state["error"]}
     if not before:
         if plan["remaining_budget"] >= 0:
-            return {"assistant_response": "Here is your plan. Want to change anything?"}
-        return {"assistant_response": f"This plan is Rs. {-plan['remaining_budget']:,.0f} over your budget. Tap Cheaper to bring the cost down."}
+            return {"assistant_response": "Here is your dinner plan. I can only plan dinners for now. Want to change anything?"}
+        return {"assistant_response": f"This dinner plan is Rs. {-plan['remaining_budget']:,.0f} over your budget. Tap Cheaper to bring the cost down."}
 
     # When no cheaper dinner was found, plan is still the old one, so this is 0.
     saved = before["total_estimated_cost"] - plan["total_estimated_cost"]

@@ -1,0 +1,20 @@
+{"message": "for 12,000 rupees what can I cook for 10 days", "days": 10, "budget": 12000}
+{"message": "4000 for 2 days, its me and my 3 kids", "people": 4, "days": 2, "budget": 4000}
+{"message": "we're a family of seven, dinner for 5 days, max 9000", "people": 7, "days": 5, "budget": 9000}
+{"message": "dont forget chicken, my boys love it. 4 people 2 days 6000", "people": 4, "days": 2, "budget": 6000}
+{"message": "don't forget about my daughter's egg allergy, 3 people for 4 days under 5000", "people": 3, "days": 4, "budget": 5000, "avoid": ["Egg"]}
+{"message": "please remember we are vegetarian, 5 people, 3 days, 4500", "people": 5, "days": 3, "budget": 4500, "avoid": ["Chicken"]}
+{"message": "no noodles please. 4 of us, 6 days, Rs 8,000", "people": 4, "days": 6, "budget": 8000, "avoid": ["Noodles"]}
+{"message": "just me, 5 days, 2000 bucks", "people": 1, "days": 5, "budget": 2000}
+{"message": "my parents are visiting so 6 people this weekend, 2 days, about 7k", "people": 6, "days": 2, "budget": 7000}
+{"message": "what should i cook for 3 people tonight with 1500", "people": 3, "days": 1, "budget": 1500}
+{"message": "hey do you know a good recipe for pol sambol"}
+{"message": "which shop has the best tomatoes"}
+{"message": "thank you so much"}
+{"message": "api 4 denai, dawas 5kata 7500i, biththara epa", "people": 4, "days": 5, "budget": 7500, "avoid": ["Egg"]}
+{"message": "gedara inne 3 denai. heta idala dawas 3k. 3500i thiyenne", "people": 3, "days": 3, "budget": 3500}
+{"message": "mamai ammai thaththai nangii, dawas 6kata plan ekak, 8000kin", "people": 4, "days": 6, "budget": 8000}
+{"message": "kukul mas nathuwa 5 denekta sathiyakata 9000i", "people": 5, "days": 7, "budget": 9000, "avoid": ["Chicken"]}
+{"message": "dawas 2kata 2500n puluwanda, mamai mage yaluwai", "people": 2, "days": 2, "budget": 2500}
+{"message": "ada wage mila kohomada"}
+{"message": "bohoma sthuthi"}

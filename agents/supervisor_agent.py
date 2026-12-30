@@ -81,9 +81,9 @@ def _heuristic_understanding(state: Dict[str, Any]) -> RequestUnderstanding:
     )
     intent = "greeting" if greeting else ("conversation" if personal_or_recipe else ("planning" if words.intersection(PLAN_TERMS) else "conversation"))
 
-    budget_match = re.search(r"(?:budget|lkr|rs\.?|rupees?)\s*(?:of|is|under|below)?\s*[:=]?\s*([\d,]+)", lowered)
-    budget_match = budget_match or re.search(r"(?:under|below|max(?:imum)?)\s*(?:lkr|rs\.?)?\s*([\d,]+)", lowered)
-    budget_match = budget_match or re.search(r"([\d,]+)\s*(?:lkr|rupees?)", lowered)
+    budget_match = re.search(r"(?:budget|lkr|rs\.?|rupees?)\s*(?:of|is|under|below)?\s*[:=]?\s*(\d[\d,]*)", lowered)
+    budget_match = budget_match or re.search(r"(?:under|below|max(?:imum)?)\s*(?:lkr|rs\.?)?\s*(\d[\d,]*)", lowered)
+    budget_match = budget_match or re.search(r"(\d[\d,]*)\s*(?:lkr|rupees?)", lowered)
     # A bare four or five digit number can only be money.
     budget_match = budget_match or re.search(r"\b(\d{1,2},\d{3}|\d{4,5})\b", lowered)
     budget = float(budget_match.group(1).replace(",", "")) if budget_match else None
@@ -133,11 +133,11 @@ def _avoid_foods(request: str, understanding, catalog: list[str]) -> list[str]:
 ANSWER_LIMITS = {"people": (1, 20), "days": (1, 7), "budget": (500, 50000)}
 
 
-def _found_answers(understanding, heuristic) -> Dict[str, Any]:
+def _found_answers(understanding) -> Dict[str, Any]:
     found = {
-        "people": understanding.family_size or heuristic.family_size,
-        "days": understanding.days or heuristic.days,
-        "budget": understanding.budget or heuristic.budget,
+        "people": understanding.family_size,
+        "days": understanding.days,
+        "budget": understanding.budget,
     }
     return {
         key: value for key, value in found.items()
@@ -183,7 +183,7 @@ def run_supervisor(state: Dict[str, Any]) -> Dict[str, Any]:
 
     avoid_foods = _avoid_foods(request, understanding, catalog)
     if state.get("ask_missing"):
-        answers = _found_answers(understanding, heuristic)
+        answers = _found_answers(understanding)
         missing = [key for key in ANSWER_LIMITS if key not in answers]
         if missing:
             duration = int((time.perf_counter() - started) * 1000)
@@ -196,9 +196,10 @@ def run_supervisor(state: Dict[str, Any]) -> Dict[str, Any]:
             }
         understanding.intent = "planning"
 
-    budget = understanding.budget or heuristic.budget or state.get("budget") or 5000.0
-    family_size = understanding.family_size or heuristic.family_size or state.get("family_size") or 4
-    days = understanding.days or heuristic.days or state.get("days") or 1
+    # If the AI failed, understanding is already the rules' answer. If it worked, its blanks are real blanks.
+    budget = understanding.budget or state.get("budget") or 5000.0
+    family_size = understanding.family_size or state.get("family_size") or 4
+    days = understanding.days or state.get("days") or 1
     mode = understanding.shopping_mode or heuristic.shopping_mode or state.get("shopping_mode") or "balanced"
     days = max(1, min(int(days), 28))
     meal_types = understanding.meal_types or ["Dinner"]

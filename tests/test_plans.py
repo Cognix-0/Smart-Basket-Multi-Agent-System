@@ -8,7 +8,7 @@ os.environ["GEMINI_API_KEY"] = ""  # these tests must never spend real AI calls
 from fastapi.testclient import TestClient
 
 import security
-from agents import meal_planner_agent, plan_editor_agent
+from agents import meal_planner_agent, plan_editor_agent, supervisor_agent
 from agents.critic_agent import review_basket
 from agents.tools import refused_foods
 from main import app
@@ -145,6 +145,15 @@ class PlanTests(unittest.TestCase):
         self.assertEqual(refused_foods("no chicken but egg is ok", names), ["Chicken"])
         self.assertEqual(refused_foods("my son is allergic to eggs and tomatoes", names), ["Egg", "Tomato"])
         self.assertEqual(refused_foods("add chicken", names), [])
+        self.assertEqual(refused_foods("don't forget the eggs", names), [])
+        self.assertEqual(refused_foods("don't forget the eggs, but no chicken", names), ["Chicken"])
+        self.assertEqual(refused_foods("don't forget her egg allergy", names), ["Egg"])
+
+    def test_rules_do_not_fill_in_what_the_ai_left_empty(self):
+        read = supervisor_agent.RequestUnderstanding(intent="planning", days=5, budget=15000, reasoning="")
+        with patch.object(supervisor_agent, "generate_structured", return_value=read):
+            asked = client.post("/api/plans", json={"message": "for 15,000 rupees plan 5 days"}, headers=AMMA).json()
+        self.assertEqual(asked["missing"], ["people"])
 
 
 class CriticTests(unittest.TestCase):

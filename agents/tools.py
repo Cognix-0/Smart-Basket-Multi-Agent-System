@@ -48,8 +48,9 @@ def foods_in(text: str, names) -> list[str]:
 
 def refused_foods(text: str, names) -> list[str]:
     """Catalog foods a message asks to leave out, such as "no chicken or egg"."""
+    # "Don't forget the eggs" asks for eggs, but "don't forget her egg allergy" does not.
     clauses = re.findall(
-        r"\b(?:no|not|without|avoid|skip|less|hates?|allergic|allergy|do(?:es)?n'?t|cannot|can'?t)\b(.*?)(?=\b(?:but|with|want|add)\b|[.;]|$)",
+        r"\b(?:no|not|without|avoid|skip|less|hates?|allergic|allergy|do(?:es)?n'?t|cannot|can'?t)\b(?!\s+forget\b(?!.*allerg))(.*?)(?=\b(?:but|with|want|add)\b|[.;]|$)",
         text.lower(),
     )
     return foods_in(" ".join(clauses), names)

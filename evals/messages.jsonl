@@ -1,0 +1,40 @@
+{"message": "Mage family eke 5 denek innawa, heta idan dawas 4kata ra kemata monawada hadanne? Rs 6000 thiyenne", "people": 5, "days": 4, "budget": 6000}
+{"message": "ado 3 dennekuta lunch walata list ekak hadala denna, salli 2500i thiyenne", "people": 3, "budget": 2500}
+{"message": "me sathiyata badu list ekak one, api 6 denek", "people": 6, "days": 7}
+{"message": "7500n puluwanda 4 denata dawas 2k kanna?", "people": 4, "days": 2, "budget": 7500}
+{"message": "ude kemata lesi deyak plan karamu 2 dennata", "people": 2}
+{"message": "keells eke haal kiyada?"}
+{"message": "suba udesanak"}
+{"message": "oyata puluwan monawada"}
+{"message": "plan 10 day dinner fir 20 people with 1000", "people": 20, "days": 10, "budget": 1000}
+{"message": "for 15,000 rupees plan a meal plan for 2 weeks.", "days": 14, "budget": 15000}
+{"message": "meal plan for 3 people 3days 3 meals per day under 10000 rupees", "people": 3, "days": 3, "budget": 10000}
+{"message": "give budget for 5 people under 4000", "people": 5, "budget": 4000}
+{"message": "Plan dinners for four for a week under LKR 12000", "people": 4, "days": 7, "budget": 12000}
+{"message": "Vegetarian meals for 3 people for 2 days", "people": 3, "days": 2, "avoid": ["Chicken"]}
+{"message": "Plan 6 dinners for 8 people under LKR 5000 in Galle in cheapest mode", "people": 8, "days": 6, "budget": 5000}
+{"message": "recipy for beef soup"}
+{"message": "What can you do and how do your agents work?"}
+{"message": "newtons 2nd law of motion"}
+{"message": "heloo"}
+{"message": "hey mate"}
+{"message": "I've got 8k to feed six of us breakfast and dinner till Friday, that's 5 days", "people": 6, "days": 5, "budget": 8000}
+{"message": "my wife and I need lunches sorted for the next 3 days", "people": 2, "days": 3}
+{"message": "can u sort out grocerys for the whole week, theres 4 of us, dont wanna spend more than 9500", "people": 4, "days": 7, "budget": 9500}
+{"message": "is chicken cheaper at cargills or keells right now"}
+{"message": "how long should I boil dhal"}
+{"message": "ape gedara 5 denek innawa, heta idan dawas 4kata ra kema plan karala denna, rupiyal 6000i thiyenne", "people": 5, "days": 4, "budget": 6000}
+{"message": "ado 3 dennekuta lunch ekata monada hadanne? 2500ta wada yanna epa", "people": 3, "budget": 2500}
+{"message": "me sathiyema kema walata badu list ekak one, api 6 denek", "people": 6, "days": 7}
+{"message": "mamai nangii witharai, ude kema dawas 5kata set karala denna, salli 3000i", "people": 2, "days": 5, "budget": 3000}
+{"message": "kiri hodi hadanne kohomada kiyala denna"}
+{"message": "need diner for 5 pepole for 2 dyas, only got 4000", "people": 5, "days": 2, "budget": 4000}
+{"message": "can u plan foood for 2 weaks, we r 4 ppl and hav 15,000 rupes", "people": 4, "days": 14, "budget": 15000}
+{"message": "lunch and diner for the 3 of us, 3 days, dont go ovr 8000", "people": 3, "days": 3, "budget": 8000}
+{"message": "Could you put together a meal plan for four people?", "people": 4}
+{"message": "Hello! How is it going?"}
+{"message": "api 5 denek, davas 4k, 6000i, kukul mas epa", "people": 5, "days": 4, "budget": 6000, "avoid": ["Chicken"]}
+{"message": "4 people 3 days 5000, my son is allergic to eggs", "people": 4, "days": 3, "budget": 5000, "avoid": ["Egg"]}
+{"message": "biththara kanne na api, 3 denekta dawas 2kata 3000", "people": 3, "days": 2, "budget": 3000, "avoid": ["Egg"]}
+{"message": "we are 4, 5 days, 7000 rupees, we don't eat chicken or eggs", "people": 4, "days": 5, "budget": 7000, "avoid": ["Chicken", "Egg"]}
+{"message": "plan 3 dinners for 4 people under 5000 and don't forget the eggs", "people": 4, "days": 3, "budget": 5000}
